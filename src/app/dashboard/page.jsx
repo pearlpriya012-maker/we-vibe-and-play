@@ -1,5 +1,6 @@
 ﻿'use client'
 // src/app/dashboard/page.jsx
+import { toExtraEmbedUrl } from '@/lib/watchLinks'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -77,6 +78,9 @@ export default function DashboardPage() {
     // vimeo.com/ID
     const vimeoMatch = s.match(/vimeo\.com\/(\d+)/)
     if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+    // Google Drive / Internet Archive page links
+    const extra = toExtraEmbedUrl(s)
+    if (extra) return extra
     // Already a direct https URL — pass through
     if (/^https?:\/\//i.test(s)) return s
     return null
@@ -429,7 +433,16 @@ export default function DashboardPage() {
                   value={watchUrl} onChange={e => { setWatchUrl(e.target.value); setWatchUrlError('') }}
                   style={{ fontSize: '0.85rem', padding: '11px 14px' }} />
                 {watchUrlError && <p style={{ color: 'var(--pink)', fontSize: '0.75rem', marginTop: 6 }}>{watchUrlError}</p>}
-                <p style={{ color: 'var(--text-dim)', fontSize: '0.73rem', marginTop: 6 }}>YouTube, youtu.be, Shorts, Vimeo, Dailymotion, or any https:// URL</p>
+                <p style={{ color: 'var(--text-dim)', fontSize: '0.73rem', marginTop: 6 }}>YouTube, Vimeo, Dailymotion, Google Drive, Internet Archive, MP4/WebM, or any https:// URL</p>
+                <form onSubmit={e => {
+                  e.preventDefault()
+                  const q = new FormData(e.currentTarget).get('movie').trim()
+                  if (q) window.open(`https://www.justwatch.com/in/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer')
+                }} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <input name="movie" type="text" placeholder="🍿 Where to watch a movie…" className="input-vibe"
+                    style={{ flex: 1, minWidth: 0, fontSize: '0.82rem', padding: '9px 12px' }} />
+                  <button type="submit" style={{ flexShrink: 0, background: 'transparent', border: '1px solid var(--cyan)', borderRadius: 8, padding: '0 14px', color: 'var(--cyan)', cursor: 'pointer', fontSize: '0.8rem' }}>Search</button>
+                </form>
               </div>
             )}
 

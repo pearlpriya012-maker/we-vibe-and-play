@@ -18,6 +18,7 @@ import GameInviteToast from '@/components/games/GameInviteToast'
 import { subscribePictionaryInvite, respondToPictionaryInvite } from '@/lib/pictionaryFirestore'
 import { subscribeWordChainInvite, respondToWordChainInvite } from '@/lib/wordChainFirestore'
 import { createScreenSession, sendSignal as sendScreenSignal, listenSignals as listenScreenSignals, endScreenSession } from '@/lib/screenshare'
+import { toExtraEmbedUrl, isVideoFileUrl, isDriveOrArchiveUrl } from '@/lib/watchLinks'
 
 // ─── Watch URL resolver: converts any video page URL → embed URL ───
 async function resolveWatchUrl(raw) {
@@ -47,6 +48,9 @@ async function resolveWatchUrl(raw) {
     } catch {}
     return null
   }
+  // Google Drive / Internet Archive page links
+  const extra = toExtraEmbedUrl(s)
+  if (extra) return extra
   // Generic https URL — use as-is
   if (/^https?:\/\//i.test(s)) return s
   return null
@@ -63,6 +67,12 @@ function HlsPlayer({ src, style }) {
   useEffect(() => {
     const video = videoRef.current
     if (!video || !src) return
+    // MP4 / WebM files play natively
+    if (isVideoFileUrl(src)) {
+      video.src = src
+      video.play().catch(() => {})
+      return
+    }
     let hls
     const load = async () => {
       const Hls = (await import('hls.js')).default
@@ -3248,8 +3258,8 @@ export default function RoomPage() {
     const isYt = /youtube\.com\/embed/.test(room.watchUrl)
     const isDm = /dailymotion\.com\/embed/.test(room.watchUrl)
     const isBili = /player\.bilibili\.com/.test(room.watchUrl)
-    const isHls = isHlsUrl(room.watchUrl)
-    const isKnownPlatform = isYt || isDm || isBili || /player\.vimeo\.com/.test(room.watchUrl) || isHls
+    const isHls = isHlsUrl(room.watchUrl) || isVideoFileUrl(room.watchUrl)
+    const isKnownPlatform = isYt || isDm || isBili || /player\.vimeo\.com/.test(room.watchUrl) || isDriveOrArchiveUrl(room.watchUrl) || isHls
     const fmtTime = s => { const m = Math.floor(s/60); const sec = Math.floor(s%60); return `${m}:${sec.toString().padStart(2,'0')}` }
     return (
       <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#000', position: 'relative' }}>
@@ -3420,8 +3430,8 @@ export default function RoomPage() {
     const isYt = /youtube\.com\/embed/.test(room.watchUrl)
     const isDm = /dailymotion\.com\/embed/.test(room.watchUrl)
     const isBili = /player\.bilibili\.com/.test(room.watchUrl)
-    const isHls = isHlsUrl(room.watchUrl)
-    const isKnownPlatform = isYt || isDm || isBili || /player\.vimeo\.com/.test(room.watchUrl) || isHls
+    const isHls = isHlsUrl(room.watchUrl) || isVideoFileUrl(room.watchUrl)
+    const isKnownPlatform = isYt || isDm || isBili || /player\.vimeo\.com/.test(room.watchUrl) || isDriveOrArchiveUrl(room.watchUrl) || isHls
     const fmtTime = s => { const m = Math.floor(s / 60); const sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2, '0')}` }
     return (
       <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#0a0a0a', position: 'relative' }}>
