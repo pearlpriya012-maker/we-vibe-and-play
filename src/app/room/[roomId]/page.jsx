@@ -881,8 +881,13 @@ function ParticipantsPanel({ room, currentUser, isHost, roomId, watchTimes, musi
         const mTime = musicTimes ? musicTimes[p.uid] : null
         const wTime = watchTimes ? watchTimes[p.uid] : null
         const refTime = p.uid === hostUid ? null : (musicTimes ? hostMusicTime : hostWatchTime)
-        const drift = refTime != null && (mTime != null || wTime != null)
-          ? Math.round(((mTime ?? wTime) - refTime) * 10) / 10
+        // People report at different moments: remove that gap before comparing
+        const sampledAt = room.musicTimeAt?.[p.uid]?.toMillis?.()
+        const hostSampledAt = room.musicTimeAt?.[hostUid]?.toMillis?.()
+        const gap = mTime != null && sampledAt && hostSampledAt ? (sampledAt - hostSampledAt) / 1000 : 0
+        const stale = Math.abs(gap) > 10
+        const drift = !stale && refTime != null && (mTime != null || wTime != null)
+          ? Math.round(((mTime ?? wTime) - refTime - (room.isPlaying ? gap : 0)) * 10) / 10
           : null
         const driftAbs = drift != null ? Math.abs(drift) : null
         const driftColor = driftAbs == null ? null : driftAbs <= 1 ? 'var(--green)' : driftAbs <= 4 ? '#f59e0b' : 'var(--pink)'

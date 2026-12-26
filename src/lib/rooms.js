@@ -64,6 +64,7 @@ export async function createRoom({ hostId, hostName, hostPhoto, mode, watchUrl, 
     currentTrack: null,
     isPlaying: false,
     currentTime: 0,
+    currentTimeAt: Date.now(),
     queue: [],
     participantsCanAddToQueue: true,
     participantsFullControl: true,
@@ -112,7 +113,8 @@ export async function updateParticipantWatchTime(roomId, uid, seconds) {
 export async function updateParticipantMusicTime(roomId, uid, seconds) {
   const { updateDoc, doc: firestoreDoc } = await import('firebase/firestore')
   await updateDoc(firestoreDoc(db, 'rooms', roomId), {
-    [`musicTimes.${uid}`]: Math.round(seconds * 10) / 10  // one decimal
+    [`musicTimes.${uid}`]: Math.round(seconds * 10) / 10,  // one decimal
+    [`musicTimeAt.${uid}`]: serverTimestamp()          // when it was sampled
   })
 }
 
@@ -245,6 +247,7 @@ export async function addManyToQueue(roomId, tracks, currentRoom = null) {
       currentTrack: first,
       isPlaying: true,
       currentTime: 0,
+      currentTimeAt: Date.now(),
       queue: [...existing, ...rest],
       lastActivity: serverTimestamp(),
     })
@@ -264,6 +267,7 @@ export async function setCurrentTrack(roomId, track) {
   await updateDoc(doc(db, 'rooms', roomId), {
     currentTrack: track,
     currentTime: 0,
+    currentTimeAt: Date.now(),
     isPlaying: true,
     lastActivity: serverTimestamp(),
   })
@@ -277,6 +281,7 @@ export async function skipToNext(roomId) {
       currentTrack: null,
       isPlaying: false,
       currentTime: 0,
+      currentTimeAt: Date.now(),
     })
     return
   }
@@ -285,6 +290,7 @@ export async function skipToNext(roomId) {
     currentTrack: next,
     queue: rest,
     currentTime: 0,
+    currentTimeAt: Date.now(),
     isPlaying: true,
     lastActivity: serverTimestamp(),
   })
@@ -298,6 +304,7 @@ export async function skipToNextFromQueue(roomId, currentQueue) {
       currentTrack: null,
       isPlaying: false,
       currentTime: 0,
+      currentTimeAt: Date.now(),
     })
     return
   }
@@ -306,6 +313,7 @@ export async function skipToNextFromQueue(roomId, currentQueue) {
     currentTrack: next,
     queue: rest,
     currentTime: 0,
+    currentTimeAt: Date.now(),
     isPlaying: true,
     lastActivity: serverTimestamp(),
   })
